@@ -1,20 +1,21 @@
-
 FROM node:20-alpine AS base
 
 # 1. Установка зависимостей через pnpm
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
+RUN npm install -g pnpm
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
-RUN corepack enable pnpm && pnpm i --frozen-lockfile
+RUN pnpm install --no-frozen-lockfile
 
 # 2. Сборка проекта
 FROM base AS builder
+RUN npm install -g pnpm
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable pnpm && pnpm run build
+RUN pnpm run build
 
 # 3. Легкий продакшн-образ
 FROM base AS runner
